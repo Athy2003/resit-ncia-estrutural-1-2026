@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-app: #F4F6F9;
+  --color-panel: #FFFFFF;
+  --color-line: #E2E8F0;
+  --color-ink: #334155;
+  --color-muted: #64748B;
+  --color-primary: #818CF8;
+  --color-primary-strong: #6366F1;
+  --color-primary-soft: #EEF0FE;
+  --color-load: #F4A261;
+  --color-load-soft: #FDEBDC;
+  --color-support: #84C7AE;
+  --color-support-soft: #E3F4ED;
+  --color-reaction: #B794F4;
+  --color-ok-bg: #D1FAE5;
+  --color-ok-ink: #065F46;
+  --color-warn-bg: #FEE2E2;
+  --color-warn-ink: #991B1B;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--color-app);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Barras de rolagem discretas */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+input[type="range"] { accent-color: var(--color-primary); }
+input[type="checkbox"] { accent-color: var(--color-primary-strong); }
+
+.tabular { font-variant-numeric: tabular-nums; }
