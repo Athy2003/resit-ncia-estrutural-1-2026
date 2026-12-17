@@ -3,6 +3,9 @@
 Aplicação web (React + TypeScript + Vite) para análise linear elástica de pórticos espaciais 3D
 pelo **Método da Rigidez Direta**.
 
+## Link de acesso
+https://athy2003.github.io/resit-ncia-estrutural-1-2026/
+
 ## Como rodar
 
 ```bash
