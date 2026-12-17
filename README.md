@@ -1,7 +1,7 @@
 # Pórtico 3D — Análise Estrutural de Pórticos Espaciais
 
 Aplicação web (React + TypeScript + Vite) para análise linear elástica de pórticos espaciais 3D
-pelo **Método da Rigidez Direta**, com interface 100% em português e tema claro em tons pastel.
+pelo **Método da Rigidez Direta**.
 
 ## Como rodar
 
