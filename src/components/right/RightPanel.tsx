@@ -2,7 +2,7 @@ import { Activity, CircleCheck, Eye, MousePointerClick, Plus, SlidersHorizontal,
 import { useModelStore, type ResultType } from '../../store/useModelStore.ts';
 import { useAnalysis, useUnits } from '../../store/useAnalysis.ts';
 import { computeSectionProps } from '../../solver/sectionProps.ts';
-import { DEFLECTION_DIVISOR } from '../../solver/solver.ts';
+import { DEFLECTION_DIVISOR, DRIFT_DIVISOR } from '../../solver/solver.ts';
 import type { BeamTheory, EndReleases } from '../../types/model.ts';
 import { fmt } from '../../utils/units.ts';
 import { Card, Checkbox, NumberField, PropRow, SelectField, Sym } from '../ui/primitives.tsx';
@@ -40,6 +40,7 @@ function AnalysisSummary() {
             {s.pass ? 'Aprovado / OK' : 'Alerta — verificar elementos'}
           </div>
           <PropRow label="Deslocamento máximo" value={fmt(U.disp(s.maxDisp), 2)} unit={U.labels.disp} />
+          <PropRow label="Desloc. horizontal máx." value={fmt(U.disp(s.maxDrift), 2)} unit={U.labels.disp} />
           <PropRow label={`Flecha máx. (relativa)`} value={fmt(U.disp(s.maxRelDeflection), 2)} unit={U.labels.disp} />
           <PropRow label="Momento fletor máx." value={fmt(U.moment(s.maxMoment), 2)} unit={U.labels.moment} />
           <PropRow label="Esforço cortante máx." value={fmt(U.force(s.maxShear), 2)} unit={U.labels.force} />
@@ -49,6 +50,7 @@ function AnalysisSummary() {
           <div className="mt-2 space-y-1.5">
             <Meter label="Taxa de utilização (σ_vm / f_y)" value={s.maxUtilization} />
             <Meter label={`Flecha / (L/${DEFLECTION_DIVISOR})`} value={s.deflectionRatio} />
+            <Meter label={`Desloc. horizontal / (h/${DRIFT_DIVISOR})`} value={s.driftRatio} />
           </div>
         </>
       )}

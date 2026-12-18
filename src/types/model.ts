@@ -169,6 +169,10 @@ export interface AnalysisResult {
     maxRelDeflection: number;
     /** Razão flecha / (L/250) mais desfavorável. */
     deflectionRatio: number;
+    /** Maior deslocamento horizontal de nó (m). */
+    maxDrift: number;
+    /** Razão deslocamento horizontal / (h/400) mais desfavorável, h = altura do nó acima da base. */
+    driftRatio: number;
     pass: boolean;
   };
 }

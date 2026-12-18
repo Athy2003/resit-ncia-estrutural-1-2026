@@ -88,3 +88,44 @@ export function invert(A: Matrix): Matrix {
   }
   return inv;
 }
+
+/**
+ * Resolve K·x = b para K simétrica positiva definida (matriz de rigidez já com
+ * as condições de contorno) por eliminação de Gauss restrita à banda.
+ * Custo ≈ n·w², onde w é a semilargura de banda — muito mais rápido que o
+ * método denso para pórticos numerados pavimento a pavimento.
+ */
+export function solveBandedSPD(Ain: Matrix, bin: number[]): number[] {
+  const n = bin.length;
+  let w = 0;
+  let scale = 0;
+  for (let i = 0; i < n; i++) {
+    scale = Math.max(scale, Math.abs(Ain[i][i]));
+    const row = Ain[i];
+    for (let j = n - 1; j > i + w; j--) if (row[j] !== 0) { w = j - i; break; }
+  }
+  const tol = Math.max(scale, 1) * 1e-11;
+  const A = Ain.map((r) => r.slice());
+  const b = bin.slice();
+  for (let k = 0; k < n; k++) {
+    const Akk = A[k][k];
+    if (!(Akk > tol)) throw new SingularMatrixError(k);
+    const iEnd = Math.min(n - 1, k + w);
+    const Ak = A[k];
+    for (let i = k + 1; i <= iEnd; i++) {
+      const f = A[i][k] / Akk;
+      if (f === 0) continue;
+      const Ai = A[i];
+      for (let j = k; j <= iEnd; j++) Ai[j] -= f * Ak[j];
+      b[i] -= f * b[k];
+    }
+  }
+  const x = new Array<number>(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = b[i];
+    const jEnd = Math.min(n - 1, i + w);
+    for (let j = i + 1; j <= jEnd; j++) s -= A[i][j] * x[j];
+    x[i] = s / A[i][i];
+  }
+  return x;
+}

@@ -17,13 +17,15 @@ import {
   timoshenkoFactors,
   transformation,
 } from './element.ts';
-import { SingularMatrixError, matMul, matVec, solve, transpose, zeros } from './linalg.ts';
+import { SingularMatrixError, matMul, matVec, solveBandedSPD, transpose, zeros } from './linalg.ts';
 import { computeSectionProps } from './sectionProps.ts';
 
 const DOF_NAMES = ['ux', 'uy', 'uz', 'rx', 'ry', 'rz'];
 const N_SEGMENTS = 40;
 /** Limite de flecha usual para vigas (L/250). */
 export const DEFLECTION_DIVISOR = 250;
+/** Limite de deslocamento horizontal relativo à base (h/400, NBR 8800). */
+export const DRIFT_DIVISOR = 400;
 
 function emptyResult(error?: string): AnalysisResult {
   return {
@@ -35,7 +37,7 @@ function emptyResult(error?: string): AnalysisResult {
     summary: {
       maxDisp: 0, maxDispNode: null, maxMoment: 0, maxShear: 0, maxAxial: 0,
       maxSigma: 0, maxVonMises: 0, maxUtilization: 0,
-      maxRelDeflection: 0, deflectionRatio: 0, pass: false,
+      maxRelDeflection: 0, deflectionRatio: 0, maxDrift: 0, driftRatio: 0, pass: false,
     },
   };
 }
@@ -135,7 +137,7 @@ export function analyze(model: StructuralModel): AnalysisResult {
 
   let df: number[] = [];
   try {
-    if (free.length) df = solve(Kff, Ff);
+    if (free.length) df = solveBandedSPD(Kff, Ff);
   } catch (e) {
     if (e instanceof SingularMatrixError) {
       const g = free[e.pivotIndex];
@@ -211,7 +213,17 @@ export function analyze(model: StructuralModel): AnalysisResult {
     if (mag > summary.maxDisp) { summary.maxDisp = mag; summary.maxDispNode = id; }
   }
   for (const mr of memberResults.values()) summary.maxDisp = Math.max(summary.maxDisp, mr.maxDisp);
-  summary.pass = summary.maxUtilization <= 1 && summary.deflectionRatio <= 1;
+  // Deslocamento horizontal dos nós em relação à cota da base (menor Z do modelo)
+  const zBase = Math.min(...nodes.map((n) => n.z));
+  for (const n of nodes) {
+    const h = n.z - zBase;
+    if (h < 1e-6) continue;
+    const d = displacements.get(n.id)!;
+    const drift = Math.hypot(d[0], d[1]);
+    summary.maxDrift = Math.max(summary.maxDrift, drift);
+    summary.driftRatio = Math.max(summary.driftRatio, drift / (h / DRIFT_DIVISOR));
+  }
+  summary.pass = summary.maxUtilization <= 1 && summary.deflectionRatio <= 1 && summary.driftRatio <= 1;
 
   return { ok: true, displacements, reactions, members: memberResults, summary };
 }

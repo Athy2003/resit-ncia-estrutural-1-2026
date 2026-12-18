@@ -12,6 +12,7 @@ import type {
   StructuralModel,
 } from '../types/model.ts';
 import { createExampleModel, noReleases } from '../data/example.ts';
+import { DEFAULT_GENERATOR, generateFrame, type FrameGeneratorParams } from '../data/generator.ts';
 import { DEFAULT_DIMS, SECTION_TYPE_LABELS } from '../data/library.ts';
 import type { UnitSystemId } from '../utils/units.ts';
 
@@ -46,6 +47,7 @@ interface State extends StructuralModel {
   view: ViewSettings;
   camera: { view: CameraView; nonce: number };
   bottomTab: BottomTab;
+  generator: FrameGeneratorParams;
 
   setMode: (m: AppMode) => void;
   setTool: (t: Tool) => void;
@@ -64,6 +66,9 @@ interface State extends StructuralModel {
   setRelease: (id: number, end: 'start' | 'end', key: keyof EndReleases, value: boolean) => void;
   deleteSelected: () => void;
   resetExample: () => void;
+  setGenerator: (patch: Partial<FrameGeneratorParams>) => void;
+  /** Substitui nós, barras e cargas pela estrutura gerada com os parâmetros atuais. */
+  generateStructure: () => void;
 
   setActiveSection: (id: string) => void;
   updateSection: (id: string, patch: Partial<Omit<Section, 'id'>>) => void;
@@ -97,18 +102,25 @@ const initialView: ViewSettings = {
   deformFactor: 1,
 };
 
+const example = () => {
+  const { firstBeam, ...model } = createExampleModel();
+  return { model, firstBeam };
+};
+const initial = example();
+
 export const useModelStore = create<State>((set, get) => ({
-  ...createExampleModel(),
-  mode: 'secoes',
+  ...initial.model,
+  mode: 'estrutura',
   tool: 'selecionar',
   pendingNode: null,
-  selection: { type: 'member', id: 13 },
+  selection: initial.firstBeam ? { type: 'member', id: initial.firstBeam } : null,
   activeSectionId: 'w310',
   activeMaterialId: 'a572',
   units: 'kN_m',
   view: initialView,
   camera: { view: '3d', nonce: 0 },
   bottomTab: 'diagramas',
+  generator: { ...DEFAULT_GENERATOR },
 
   setMode: (mode) => set({ mode }),
   setTool: (tool) => set({ tool, pendingNode: null }),
@@ -197,16 +209,44 @@ export const useModelStore = create<State>((set, get) => ({
       });
     }
   },
-  resetExample: () =>
+  setGenerator: (patch) => set((s) => ({ generator: { ...s.generator, ...patch } })),
+  generateStructure: () => {
+    const s = get();
+    // Garante que as seções/material escolhidos ainda existem na biblioteca
+    const sec = (id: string) => (s.sections.some((x) => x.id === id) ? id : s.sections[0].id);
+    const params = {
+      ...s.generator,
+      secaoPilar: sec(s.generator.secaoPilar),
+      secaoVigaPortico: sec(s.generator.secaoVigaPortico),
+      secaoVigaLongitudinal: sec(s.generator.secaoVigaLongitudinal),
+      materialId: s.materials.some((m) => m.id === s.generator.materialId) ? s.generator.materialId : s.materials[0].id,
+    };
+    const g = generateFrame(params);
     set({
-      ...createExampleModel(),
-      selection: { type: 'member', id: 13 },
+      generator: params,
+      nodes: g.nodes,
+      members: g.members,
+      nodalLoads: g.nodalLoads,
+      memberLoads: g.memberLoads,
+      selection: g.firstBeam ? { type: 'member', id: g.firstBeam } : null,
+      tool: 'selecionar',
+      pendingNode: null,
+      camera: { view: '3d', nonce: s.camera.nonce + 1 },
+    });
+  },
+  resetExample: () => {
+    const ex = example();
+    set({
+      ...ex.model,
+      generator: { ...DEFAULT_GENERATOR },
+      selection: ex.firstBeam ? { type: 'member', id: ex.firstBeam } : null,
       activeSectionId: 'w310',
       activeMaterialId: 'a572',
       tool: 'selecionar',
       pendingNode: null,
       camera: { view: '3d', nonce: get().camera.nonce + 1 },
-    }),
+    });
+  },
 
   setActiveSection: (activeSectionId) => set({ activeSectionId }),
   updateSection: (id, patch) =>

@@ -3,6 +3,7 @@ import { useModelStore } from '../../store/useModelStore.ts';
 import { useUnits } from '../../store/useAnalysis.ts';
 import type { Restraints } from '../../types/model.ts';
 import { Card, NumberField } from '../ui/primitives.tsx';
+import { GeneratorPanel } from './GeneratorPanel.tsx';
 
 const PRESETS: { label: string; r: Restraints }[] = [
   { label: 'Livre', r: [false, false, false, false, false, false] },
@@ -27,6 +28,7 @@ export function StructurePanel() {
 
   return (
     <div className="flex flex-col gap-3">
+      <GeneratorPanel />
       <Card title={node ? `Nó ${node.id}` : 'Nó selecionado'} icon={<CircleDot size={14} />}>
         {node ? (
           <div className="flex flex-col gap-2">
